@@ -1,0 +1,3 @@
+[workspace]
+members = ["functions","guessing_game", "variables", "functions", "branches", "ledger", "structs", "option_treino", "treserros", "exercicio_cp6"]
+resolver = "3"
