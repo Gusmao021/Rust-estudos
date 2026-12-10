@@ -87,6 +87,12 @@ fn main() {
     let mut cliente1: Conta = Conta::new("Ana", 1);
     let mut cliente2: Conta = Conta::new("Kevin", 2);
 
+    let mut contas = [
+        Conta::new("Ana", 1),
+        Conta::new("Kevin", 2),
+        Conta::new("Bia", 3),
+    ];
+
     if !cliente1.depositar(100000) {
         println!("Erro no deposito da conta 1")
     }
@@ -130,4 +136,63 @@ fn main() {
         }
         cliente1.mostrar_saldo();
     }
+
+    let numero = 2;
+    match buscar_contas(&contas, numero) {
+        Some(c) => c.mostrar_saldo(),
+        None => println!("Conta {numero} não encontrada"),
+    }
+
+    let numero = 99;
+    match buscar_contas(&contas, numero) {
+        Some(c) => c.mostrar_saldo(),
+        None => println!("Conta {numero} não encontrada"),
+    }
+
+    let numero = 3;
+    if let Some(c) = buscar_contas(&contas, numero) {
+        c.mostrar_saldo();
+    } else {
+        println!("Conta {numero} não encontrada")
+    }
+    
+    if !depositar_na_conta(&mut contas, 2, 5000) {
+        println!("Erro no deposito da conta 2")
+    }
+    if !depositar_na_conta(&mut contas, 99, 10000) {
+        println!("Erro no Deposito da conta 99")
+    }
+    if !depositar_na_conta(&mut contas, 2, -5000) {
+        println!("Erro no deposito da conta 2")
+    }
+
+    if let Some(c) = buscar_contas(&contas,2) {
+        c.mostrar_saldo();
+    }
+}
+
+fn buscar_contas(contas: &[Conta], numero: u32) -> Option<&Conta> {
+    for conta in contas {
+        if conta.numero == numero {
+            return Some(conta);
+        }
+    }
+    None
+}
+
+fn buscar_contas_mut(contas: &mut [Conta], numero: u32) -> Option<&mut Conta> {
+    for conta in contas {
+        if conta.numero == numero {
+            return Some(conta);
+        }
+    }
+    None
+}
+
+fn depositar_na_conta(contas: &mut [Conta], numero: u32, valor: i64) -> bool {
+    let Some(c) = buscar_contas_mut(contas, numero) else {
+        return false;
+    };
+
+    c.depositar(valor)
 }
