@@ -9,6 +9,29 @@ enum Transacao {
     Saque(i64),
     Transferencia { valor: i64, destino: u32 },
 }
+enum ResultadoOperacao {
+    Ok,
+    ValorInvalido,
+    SaldoInsuficiente { faltam: i64 },
+    ContaNaoEncontrada(u32),
+}
+
+impl ResultadoOperacao {
+    fn mensagem(&self) -> String {
+        match self {
+            ResultadoOperacao::Ok => String::from("OK"),
+            ResultadoOperacao::ValorInvalido => format!("Valor Invalido"),
+            ResultadoOperacao::SaldoInsuficiente { faltam } => format!(
+                "Saldo da conta insuficiente, faltam R$ {},{:02}",
+                faltam / 100,
+                faltam % 100
+            ),
+            ResultadoOperacao::ContaNaoEncontrada(numero) => {
+                format!("Conta: {numero} não encontrada")
+            }
+        }
+    }
+}
 
 impl Transacao {
     fn descrever(&self) -> String {
@@ -32,26 +55,30 @@ impl Conta {
         }
     }
 
-    fn depositar(&mut self, valor: i64) -> bool {
+    fn depositar(&mut self, valor: i64) -> ResultadoOperacao {
         //Aqui o self precisa ser passado como referencia para não tirar o ownership do cliente e tem que ser passavel como mutavol pois estamos altterando uma variavel do objeto passado
         if valor > 0 {
             self.saldo += valor;
-            true
+            ResultadoOperacao::Ok
         } else {
-            false
+            ResultadoOperacao::ValorInvalido
         }
     }
 
-    fn sacar(&mut self, valor: i64) -> bool {
+    fn sacar(&mut self, valor: i64) -> ResultadoOperacao {
         //Mesmo motivo do de cima
         if valor <= 0 {
-            return false;
+            return ResultadoOperacao::ValorInvalido;
         }
+
         if self.saldo < valor {
-            return false;
+            let falta: i64 = self.saldo - valor;
+            return ResultadoOperacao::SaldoInsuficiente {
+                faltam: (falta.abs()),
+            };
         }
         self.saldo -= valor;
-        true
+        ResultadoOperacao::Ok
     }
 
     fn saldo(&self) -> i64 {
@@ -74,7 +101,7 @@ impl Conta {
         )
     }
 
-    fn aplicar(&mut self, t: &Transacao) -> bool {
+    fn aplicar(&mut self, t: &Transacao) -> ResultadoOperacao {
         match t {
             Transacao::Deposito(valor) => self.depositar(*valor),
             Transacao::Saque(valor) => self.sacar(*valor),
@@ -93,21 +120,25 @@ fn main() {
         Conta::new("Bia", 3),
     ];
 
-    if !cliente1.depositar(100000) {
-        println!("Erro no deposito da conta 1")
-    }
+    println!(
+        "Depósito de 1000,00 na conta 1: {}",
+        cliente1.depositar(100000).mensagem()
+    );
 
-    if !cliente2.depositar(-100) {
-        println!("Erro no deposito da conta 2")
-    }
+    println!(
+        "Depósito de -1,00 na conta 1: {}",
+        cliente2.depositar(-100).mensagem()
+    );
 
-    if !cliente1.sacar(10000) {
-        println!("Erro no saque da conta 1")
-    }
+    println!(
+        "Saque de 100,00 na conta 1: {}",
+        cliente1.sacar(10000).mensagem()
+    );
 
-    if !cliente2.sacar(-10) {
-        println!("Erro no saque da conta 2")
-    }
+    println!(
+        "Saque de -0,10 na conta 2: {}",
+        cliente2.sacar(-10).mensagem()
+    );
 
     cliente1.mostrar_saldo();
     cliente2.mostrar_saldo();
@@ -129,11 +160,7 @@ fn main() {
         Transacao::Saque(999999999),
     ];
     for t in &transacoes {
-        if cliente1.aplicar(t) {
-            println!("Ok: {}", t.descrever());
-        } else {
-            println!("Recusado: {}", t.descrever())
-        }
+        println!("{} -> {}", t.descrever(), cliente1.aplicar(t).mensagem());
         cliente1.mostrar_saldo();
     }
 
@@ -155,18 +182,23 @@ fn main() {
     } else {
         println!("Conta {numero} não encontrada")
     }
-    
-    if !depositar_na_conta(&mut contas, 2, 5000) {
-        println!("Erro no deposito da conta 2")
-    }
-    if !depositar_na_conta(&mut contas, 99, 10000) {
-        println!("Erro no Deposito da conta 99")
-    }
-    if !depositar_na_conta(&mut contas, 2, -5000) {
-        println!("Erro no deposito da conta 2")
-    }
 
-    if let Some(c) = buscar_contas(&contas,2) {
+    println!(
+        "Depósito de 50,00 na conta 2: {}",
+        depositar_na_conta(&mut contas, 2, 5000).mensagem()
+    );
+
+    println!(
+        "Depósito de 100,00 na conta 99: {}",
+        depositar_na_conta(&mut contas, 99, 10000).mensagem()
+    );
+
+    println!(
+        "Depósito de -50,00 na conta 2: {}",
+        depositar_na_conta(&mut contas, 2, -5000).mensagem()
+    );
+
+    if let Some(c) = buscar_contas(&contas, 2) {
         c.mostrar_saldo();
     }
 }
@@ -189,9 +221,9 @@ fn buscar_contas_mut(contas: &mut [Conta], numero: u32) -> Option<&mut Conta> {
     None
 }
 
-fn depositar_na_conta(contas: &mut [Conta], numero: u32, valor: i64) -> bool {
+fn depositar_na_conta(contas: &mut [Conta], numero: u32, valor: i64) -> ResultadoOperacao {
     let Some(c) = buscar_contas_mut(contas, numero) else {
-        return false;
+        return ResultadoOperacao::ContaNaoEncontrada(numero);
     };
 
     c.depositar(valor)
