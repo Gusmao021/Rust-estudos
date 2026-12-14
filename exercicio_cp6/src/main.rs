@@ -14,6 +14,7 @@ enum ResultadoOperacao {
     ValorInvalido,
     SaldoInsuficiente { faltam: i64 },
     ContaNaoEncontrada(u32),
+    MesmaConta(),
 }
 
 impl ResultadoOperacao {
@@ -22,12 +23,14 @@ impl ResultadoOperacao {
             ResultadoOperacao::Ok => String::from("OK"),
             ResultadoOperacao::ValorInvalido => format!("Valor Invalido"),
             ResultadoOperacao::SaldoInsuficiente { faltam } => format!(
-                "Saldo da conta insuficiente, faltam R$ {},{:02}",
-                faltam / 100,
-                faltam % 100
+                "Saldo da conta insuficiente, faltam R$ {}",
+                formatar_reais(*faltam)
             ),
             ResultadoOperacao::ContaNaoEncontrada(numero) => {
                 format!("Conta: {numero} não encontrada")
+            }
+            ResultadoOperacao::MesmaConta() => {
+                format!("Não é possivel enviar o dinheiro da conta para a propria conta")
             }
         }
     }
@@ -41,6 +44,14 @@ impl Transacao {
             Transacao::Transferencia { valor, destino } => {
                 format!("Transferência de {valor} para {destino}")
             }
+        }
+    }
+
+    fn efeito(&self) -> i64 {
+        match self {
+            Transacao::Deposito(valor) => *valor,
+            Transacao::Saque(valor) => -*valor,
+            Transacao::Transferencia { valor, destino } => -*valor,
         }
     }
 }
@@ -88,16 +99,11 @@ impl Conta {
 
     fn mostrar_saldo(&self) {
         //Mesma razão de cima
-        let sinal = if self.saldo < 0 { "-" } else { "" };
-        let saldo_inteiro = self.saldo / 100;
-        let saldo_centavos = self.saldo % 100;
         println!(
-            "Conta {} ({}): R$ {}{},{:02}",
+            "Conta {} ({}): {}",
             self.numero,
             self.titular,
-            sinal,
-            saldo_inteiro.abs(),
-            saldo_centavos.abs()
+            formatar_reais(self.saldo)
         )
     }
 
@@ -201,6 +207,44 @@ fn main() {
     if let Some(c) = buscar_contas(&contas, 2) {
         c.mostrar_saldo();
     }
+
+    println!(
+        "Transferência da conta 2 para conta 3: {}",
+        transferir(&mut contas, 2, 3, 2000).mensagem()
+    );
+
+    println!(
+        "Transferência da conta 2 para conta 99: {}",
+        transferir(&mut contas, 2, 99, 2000).mensagem()
+    );
+
+    println!(
+        "Transferência da conta 3 para conta 3: {}",
+        transferir(&mut contas, 3, 3, 2000).mensagem()
+    );
+
+    println!(
+        "Transferência da conta 3 para conta 1: {}",
+        transferir(&mut contas, 3, 1, 2000000).mensagem()
+    );
+
+    for numero in [1, 2, 3] {
+        if let Some(c) = buscar_contas(&contas, numero) {
+            c.mostrar_saldo();
+        }
+    }
+
+    let historico = [
+        Transacao::Deposito(100000),
+        Transacao::Deposito(20000),
+        Transacao::Saque(5000),
+        Transacao::Transferencia {
+            valor: 3000,
+            destino: 2,
+        },
+    ];
+
+    extrato(0, &historico);
 }
 
 fn buscar_contas(contas: &[Conta], numero: u32) -> Option<&Conta> {
@@ -227,4 +271,59 @@ fn depositar_na_conta(contas: &mut [Conta], numero: u32, valor: i64) -> Resultad
     };
 
     c.depositar(valor)
+}
+
+fn transferir(contas: &mut [Conta], origem: u32, destino: u32, valor: i64) -> ResultadoOperacao {
+    if origem == destino {
+        return ResultadoOperacao::MesmaConta();
+    }
+
+    let Some(_) = buscar_contas(contas, origem) else {
+        return ResultadoOperacao::ContaNaoEncontrada(origem);
+    };
+    let Some(_) = buscar_contas(contas, destino) else {
+        return ResultadoOperacao::ContaNaoEncontrada(destino);
+    };
+
+    let Some(c) = buscar_contas_mut(contas, origem) else {
+        return ResultadoOperacao::ContaNaoEncontrada(origem);
+    };
+
+    match c.sacar(valor) {
+        ResultadoOperacao::Ok => {}
+        erro => return erro,
+    }
+
+    let Some(d) = buscar_contas_mut(contas, destino) else {
+        return ResultadoOperacao::ContaNaoEncontrada(destino);
+    };
+
+    d.depositar(valor)
+}
+
+fn formatar_reais(centavos: i64) -> String {
+    let sinal = if centavos < 0 { "-" } else { "" };
+    let saldo_inteiro = centavos / 100;
+    let saldo_centavos = centavos % 100;
+    format!(
+        "R$ {}{},{:02}",
+        sinal,
+        saldo_inteiro.abs(),
+        saldo_centavos.abs()
+    )
+}
+
+fn extrato(saldo_inicial: i64, historico: &[Transacao]) {
+    let mut saldo = saldo_inicial;
+    for transacao in historico {
+        let efeito = transacao.efeito();
+        saldo += efeito;
+        println!(
+            "{} | {} | saldo {}",
+            transacao.descrever(),
+            formatar_reais(efeito),
+            formatar_reais(saldo)
+        )
+    }
+    println!("Saldo final: {}", formatar_reais(saldo));
 }
