@@ -1,0 +1,68 @@
+use crate::resultado::ResultadoOperacao;
+use crate::resultado::formatar_reais;
+use crate::transacao::Transacao;
+pub struct Conta {
+    titular: String,
+    numero: u32,
+    saldo: i64,
+}
+
+impl Conta {
+    pub fn new(titular: &str, numero: u32) -> Self {
+        //Ele vai criar um objeto da classe Conta, então não precisa passar nenhum self pra ele, apenas os atributos requeridos pelo struct
+        Self {
+            titular: titular.to_string(),
+            numero,
+            saldo: 0,
+        }
+    }
+
+    pub fn depositar(&mut self, valor: i64) -> ResultadoOperacao {
+        //Aqui o self precisa ser passado como referencia para não tirar o ownership do cliente e tem que ser passavel como mutavol pois estamos altterando uma variavel do objeto passado
+        if valor > 0 {
+            self.saldo += valor;
+            ResultadoOperacao::Ok
+        } else {
+            ResultadoOperacao::ValorInvalido
+        }
+    }
+
+    pub fn sacar(&mut self, valor: i64) -> ResultadoOperacao {
+        //Mesmo motivo do de cima
+        if valor <= 0 {
+            return ResultadoOperacao::ValorInvalido;
+        }
+
+        if self.saldo < valor {
+            let falta: i64 = self.saldo - valor;
+            return ResultadoOperacao::SaldoInsuficiente {
+                faltam: (falta.abs()),
+            };
+        }
+        self.saldo -= valor;
+        ResultadoOperacao::Ok
+    }
+
+    fn saldo(&self) -> i64 {
+        //Nesse caso precisamos acessar o atributo saldo do objeto, usamos & para não tomar o ownership e nesse caso como nenhuma alteração é realizada não precisa ser mut
+        self.saldo
+    }
+
+    pub fn mostrar_saldo(&self) {
+        //Mesma razão de cima
+        println!(
+            "Conta {} ({}): R$ {}",
+            self.numero,
+            self.titular,
+            formatar_reais(self.saldo)
+        )
+    }
+
+    pub fn aplicar(&mut self, t: &Transacao) -> ResultadoOperacao {
+        match t {
+            Transacao::Deposito(valor) => self.depositar(*valor),
+            Transacao::Saque(valor) => self.sacar(*valor),
+            Transacao::Transferencia { valor, destino: _ } => self.sacar(*valor),
+        }
+    }
+}
