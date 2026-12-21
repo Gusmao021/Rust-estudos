@@ -5,6 +5,7 @@ pub struct Conta {
     titular: String,
     numero: u32,
     saldo: i64,
+    historico: Vec<Transacao>,
 }
 
 impl Conta {
@@ -14,6 +15,7 @@ impl Conta {
             titular: titular.to_string(),
             numero,
             saldo: 0,
+            historico: Vec::new(),
         }
     }
 
@@ -58,11 +60,33 @@ impl Conta {
         )
     }
 
-    pub fn aplicar(&mut self, t: &Transacao) -> ResultadoOperacao {
-        match t {
-            Transacao::Deposito(valor) => self.depositar(*valor),
-            Transacao::Saque(valor) => self.sacar(*valor),
-            Transacao::Transferencia { valor, destino: _ } => self.sacar(*valor),
+    pub fn aplicar(&mut self, t: Transacao) -> ResultadoOperacao {
+        let resultado = match t {
+            Transacao::Deposito(valor) => self.depositar(valor),
+            Transacao::Saque(valor) => self.sacar(valor),
+            Transacao::Transferencia { valor, destino: _ } => self.sacar(valor),
+        };
+
+        if let ResultadoOperacao::Ok = resultado {
+            self.historico.push(t);
+        };
+
+        resultado
+    }
+
+    pub fn extrato(&self) {
+        let mut saldo = 0;
+        println!("Descricao | Valor | Saldo ");
+        for t in &self.historico {
+            let diff = t.efeito();
+            saldo += diff;
+            println!(
+                "{} | {} | {}",
+                t.descrever(),
+                formatar_reais(diff),
+                formatar_reais(saldo)
+            );
         }
+        println!("Saldo Final: {}", formatar_reais(saldo));
     }
 }

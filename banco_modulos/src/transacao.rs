@@ -20,7 +20,7 @@ impl Transacao {
         }
     }
 
-    fn efeito(&self) -> i64 {
+    pub fn efeito(&self) -> i64 {
         match self {
             Transacao::Deposito(valor) => *valor,
             Transacao::Saque(valor) => -*valor,

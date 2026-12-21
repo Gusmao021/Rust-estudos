@@ -33,7 +33,8 @@ fn main() {
         println!(
             "{} -> {:?}",
             transacao.descrever(),
-            cliente2.aplicar(&transacao).mensagem()
-        )
+            cliente2.aplicar(transacao).mensagem()
+        );
     }
+    cliente2.extrato();
 }
