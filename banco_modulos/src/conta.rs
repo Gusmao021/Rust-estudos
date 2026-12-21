@@ -1,3 +1,6 @@
+use std::char::ToUppercase;
+use std::result;
+
 use crate::resultado::ResultadoOperacao;
 use crate::resultado::formatar_reais;
 use crate::transacao::Transacao;
@@ -12,7 +15,7 @@ impl Conta {
     pub fn new(titular: &str, numero: u32) -> Self {
         //Ele vai criar um objeto da classe Conta, então não precisa passar nenhum self pra ele, apenas os atributos requeridos pelo struct
         Self {
-            titular: titular.to_string(),
+            titular: Self::captalizar(titular),
             numero,
             saldo: 0,
             historico: Vec::new(),
@@ -88,5 +91,34 @@ impl Conta {
             );
         }
         println!("Saldo Final: {}", formatar_reais(saldo));
+    }
+
+    fn captalizar(nome: &str) -> String {
+        let nome = nome.trim();
+
+        let mut fila_de_letras = nome.chars(); //['l', 'u' ,'c', 'a', 's']
+
+        let Some(primeira_letra) = fila_de_letras.next() else {
+            return String::new();
+        };
+
+        let resto_de_letras = fila_de_letras.as_str().to_lowercase();
+
+        let nome_formatado = format!("{}{}", primeira_letra.to_uppercase(), resto_de_letras);
+
+        nome_formatado
+    }
+
+    pub fn assinatura(&self) -> String {
+        let mut resultado = String::new();
+
+        for palavra in self.titular.split(" ") {
+            let mut letras = palavra.chars();
+            if let Some(primeira) = letras.next() {
+                resultado.push(primeira);
+            }
+        }
+
+        resultado.to_uppercase()
     }
 }

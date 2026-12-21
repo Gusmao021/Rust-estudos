@@ -5,9 +5,9 @@ mod transacao;
 use crate::transacao::Transacao;
 use conta::Conta;
 fn main() {
-    let mut cliente1 = Conta::new("Antonio", 1);
+    let mut cliente1 = Conta::new("Antonio miguel Alves Marques", 1);
 
-    let mut cliente2 = Conta::new("Daniel", 2);
+    let mut cliente2 = Conta::new("Daniel Gusmao", 2);
 
     println!(
         "Depósito de R$ 100,00: {:?}",
@@ -37,4 +37,10 @@ fn main() {
         );
     }
     cliente2.extrato();
+
+    println!("Iniciais: {}", cliente1.assinatura());
+    println!("Iniciais: {}", cliente2.assinatura());
+
+    println!("len: {}", "João".len());
+    println!("chars: {}", "João".chars().count());
 }
