@@ -17,41 +17,43 @@ fn main() {
 
     // ===== Depósitos =====
     println!("\n=== Depósitos ===");
-    println!(
-        "Ana deposita R$ 500,00: {}",
-        banco.depositar(ana, 50000).mensagem()
-    );
-    println!(
-        "Kevin deposita R$ 100,00: {}",
-        banco.depositar(kevin, 10000).mensagem()
-    );
-    println!(
-        "Bia deposita R$ -10,00: {}",
-        banco.depositar(bia, -1000).mensagem()
-    );
-    println!(
-        "Depósito na conta 99: {}",
-        banco.depositar(99, 1000).mensagem()
-    );
+    match banco.depositar(ana, 50000) {
+        Ok(()) => println!("Ana deposita R$ 500,00: OK"),
+        Err(e) => println!("Ana deposita R$ 500,00: {}", e.mensagem()),
+    }
+
+    match banco.depositar(kevin, 10000) {
+        Ok(()) => println!("Kevin deposita R$ 100,00: OK"),
+        Err(e) => println!("Kevin deposita R$ 100,00: {}", e.mensagem()),
+    }
+
+    match banco.depositar(bia, -1000) {
+        Ok(()) => println!("Bia deposita R$ -10,00: OK"),
+        Err(e) => println!("Bia deposita R$ -10,00: {}", e.mensagem()),
+    }
+    match banco.depositar(99, 1000) {
+        Ok(()) => println!("Depósito na conta 99: OK"),
+        Err(e) => println!("Depósito na conta 99: {}", e.mensagem()),
+    }
 
     // ===== Transferências =====
     println!("\n=== Transferências ===");
-    println!(
-        "Ana → Kevin, R$ 200,00: {}",
-        banco.transferir(ana, kevin, 20000).mensagem()
-    );
-    println!(
-        "Ana → conta 99, R$ 50,00: {}",
-        banco.transferir(ana, 99, 5000).mensagem()
-    );
-    println!(
-        "Bia → Ana, R$ 1000,00: {}",
-        banco.transferir(bia, ana, 100000).mensagem()
-    );
-    println!(
-        "Kevin → Kevin, R$ 10,00: {}",
-        banco.transferir(kevin, kevin, 1000).mensagem()
-    );
+    match banco.transferir(ana, kevin, 20000) {
+        Ok(()) => println!("Ana → Kevin, R$ 200,00: OK"),
+        Err(e) => println!("Ana → Kevin, R$ 200,00: {}", e.mensagem()),
+    }
+    match banco.transferir(ana, 99, 5000) {
+        Ok(()) => println!("Ana → conta 99, R$ 50,00: OK"),
+        Err(e) => println!("Ana → conta 99, R$ 50,00: {}", e.mensagem()),
+    }
+    match banco.transferir(bia, ana, 100000) {
+        Ok(()) => println!("Bia → Ana, R$ 1000,00: OK"),
+        Err(e) => println!("Bia → Ana, R$ 1000,00: {}", e.mensagem()),
+    }
+    match banco.transferir(kevin, kevin, 1000) {
+        Ok(()) => println!("Kevin → Kevin, R$ 10,00: OK"),
+        Err(e) => println!("Kevin → Kevin, R$ 10,00: {}", e.mensagem()),
+    }
 
     // ===== Situação final =====
     println!("\n=== Saldos finais ===");

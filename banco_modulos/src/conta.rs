@@ -1,7 +1,8 @@
 use std::char::ToUppercase;
 use std::result;
+use crate::banco::Banco;
 
-use crate::resultado::ResultadoOperacao;
+use crate::resultado::ErroOperacao;
 use crate::resultado::formatar_reais;
 use crate::transacao::Transacao;
 pub struct Conta {
@@ -22,33 +23,31 @@ impl Conta {
         }
     }
 
-    pub fn depositar(&mut self, valor: i64) -> ResultadoOperacao {
+    pub fn depositar(&mut self, valor: i64) -> Result<(), ErroOperacao> {
         //Aqui o self precisa ser passado como referencia para não tirar o ownership do cliente e tem que ser passavel como mutavol pois estamos altterando uma variavel do objeto passado
         if valor > 0 {
             self.saldo += valor;
-            ResultadoOperacao::Ok
+            Ok(())
         } else {
-            ResultadoOperacao::ValorInvalido
+            Err(ErroOperacao::ValorInvalido)
         }
     }
 
-    pub fn sacar(&mut self, valor: i64) -> ResultadoOperacao {
+    pub fn sacar(&mut self, valor: i64) -> Result<(), ErroOperacao> {
         //Mesmo motivo do de cima
         if valor <= 0 {
-            return ResultadoOperacao::ValorInvalido;
+            return Err(ErroOperacao::ValorInvalido);
         }
 
         if self.saldo < valor {
-            let falta: i64 = self.saldo - valor;
-            return ResultadoOperacao::SaldoInsuficiente {
-                faltam: (falta.abs()),
-            };
+            let falta: i64 = valor - self.saldo;
+            return Err(ErroOperacao::SaldoInsuficiente { faltam: falta });
         }
         self.saldo -= valor;
-        ResultadoOperacao::Ok
+        Ok(())
     }
 
-    fn saldo(&self) -> i64 {
+    pub fn saldo(&self) -> i64 {
         //Nesse caso precisamos acessar o atributo saldo do objeto, usamos & para não tomar o ownership e nesse caso como nenhuma alteração é realizada não precisa ser mut
         self.saldo
     }
@@ -63,18 +62,15 @@ impl Conta {
         )
     }
 
-    pub fn aplicar(&mut self, t: Transacao) -> ResultadoOperacao {
-        let resultado = match t {
+    pub fn aplicar(&mut self, t: Transacao) -> Result<(), ErroOperacao> {
+        match t {
             Transacao::Deposito(valor) => self.depositar(valor),
             Transacao::Saque(valor) => self.sacar(valor),
             Transacao::Transferencia { valor, destino: _ } => self.sacar(valor),
-        };
+        }?;
 
-        if let ResultadoOperacao::Ok = resultado {
-            self.historico.push(t);
-        };
-
-        resultado
+        self.historico.push(t);
+        Ok(())
     }
 
     pub fn extrato(&self) {
@@ -120,5 +116,52 @@ impl Conta {
         }
 
         resultado.to_uppercase()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::transacao::Transacao::Deposito;
+
+use super::*;
+
+    #[test]
+    fn conta_nova_comeca_zerada() {
+        let conta = Conta::new("Marcelinho Carioca", 1);
+        assert_eq!(conta.saldo, 0);
+        assert_eq!(conta.historico.len(), 0);
+    }
+    #[test]
+    fn deposito_valido_aumenta_saldo() {
+        let mut conta = Conta::new("Raphael Pimentel", 2);
+        assert_eq!(conta.depositar(50000), Ok(()));
+        assert_eq!(conta.saldo, 50000);
+    }
+
+    #[test]
+    fn deposito_negativo_devolve_erro() {
+        let mut conta = Conta::new("Filipe Vaz", 3);
+        assert_eq!(conta.depositar(-500), Err(ErroOperacao::ValorInvalido));
+        assert_eq!(conta.saldo, 0)
+    }
+
+    #[test]
+    fn saque_maior_que_saldo() {
+        let mut conta = Conta::new("Marcos Outback", 4);
+        conta.depositar(10000).unwrap();
+        assert_eq!(conta.sacar(15000), Err(ErroOperacao::SaldoInsuficiente { faltam:5000 }))
+    }
+
+    #[test]
+    fn historia_nao_registra_erro() {
+        let mut conta = Conta::new("Vitor Baiano", 5);
+        conta.aplicar(Deposito(5000)).unwrap();
+        assert_eq!(conta.historico.len(), 1);
+        assert_eq!(
+            conta.aplicar(Transacao::Deposito(-7000)), 
+            Err(ErroOperacao::ValorInvalido)
+        );
+        assert_eq!(conta.historico.len(), 1);
+        
     }
 }

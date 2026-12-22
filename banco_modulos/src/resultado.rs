@@ -1,24 +1,23 @@
-pub enum ResultadoOperacao {
-    Ok,
+#[derive(Debug, PartialEq)]
+pub enum ErroOperacao {
     ValorInvalido,
     SaldoInsuficiente { faltam: i64 },
     ContaNaoEncontrada(u32),
     MesmaConta(),
 }
 
-impl ResultadoOperacao {
+impl ErroOperacao {
     pub fn mensagem(&self) -> String {
         match self {
-            ResultadoOperacao::Ok => String::from("OK"),
-            ResultadoOperacao::ValorInvalido => format!("Valor Invalido"),
-            ResultadoOperacao::SaldoInsuficiente { faltam } => format!(
+            ErroOperacao::ValorInvalido => format!("Valor Invalido"),
+            ErroOperacao::SaldoInsuficiente { faltam } => format!(
                 "Saldo da conta insuficiente, faltam R$ {}",
                 formatar_reais(*faltam)
             ),
-            ResultadoOperacao::ContaNaoEncontrada(numero) => {
+            ErroOperacao::ContaNaoEncontrada(numero) => {
                 format!("Conta: {numero} não encontrada")
             }
-            ResultadoOperacao::MesmaConta() => {
+            ErroOperacao::MesmaConta() => {
                 format!("Não é possivel enviar o dinheiro da conta para a propria conta")
             }
         }
