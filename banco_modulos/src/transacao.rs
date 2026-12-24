@@ -1,5 +1,5 @@
 use crate::resultado::formatar_reais;
-
+#[derive(Debug)]
 pub enum Transacao {
     Deposito(i64),
     Saque(i64),

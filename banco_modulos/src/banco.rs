@@ -77,9 +77,11 @@ mod tests {
         let ana = banco.abrir_conta("Ana");
         banco.depositar(ana, 10000).unwrap();
 
-        assert_eq!(banco.transferir(ana, 99, 1000), Err(ErroOperacao::ContaNaoEncontrada(99)));
-        
+        assert_eq!(
+            banco.transferir(ana, 99, 1000),
+            Err(ErroOperacao::ContaNaoEncontrada(99))
+        );
+
         assert_eq!(banco.contas.get(&ana).unwrap().saldo(), 10000)
-        
     }
 }

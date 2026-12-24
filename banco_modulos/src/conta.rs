@@ -1,6 +1,6 @@
+use crate::banco::Banco;
 use std::char::ToUppercase;
 use std::result;
-use crate::banco::Banco;
 
 use crate::resultado::ErroOperacao;
 use crate::resultado::formatar_reais;
@@ -123,7 +123,7 @@ impl Conta {
 mod tests {
     use crate::transacao::Transacao::Deposito;
 
-use super::*;
+    use super::*;
 
     #[test]
     fn conta_nova_comeca_zerada() {
@@ -149,7 +149,10 @@ use super::*;
     fn saque_maior_que_saldo() {
         let mut conta = Conta::new("Marcos Outback", 4);
         conta.depositar(10000).unwrap();
-        assert_eq!(conta.sacar(15000), Err(ErroOperacao::SaldoInsuficiente { faltam:5000 }))
+        assert_eq!(
+            conta.sacar(15000),
+            Err(ErroOperacao::SaldoInsuficiente { faltam: 5000 })
+        )
     }
 
     #[test]
@@ -158,10 +161,9 @@ use super::*;
         conta.aplicar(Deposito(5000)).unwrap();
         assert_eq!(conta.historico.len(), 1);
         assert_eq!(
-            conta.aplicar(Transacao::Deposito(-7000)), 
+            conta.aplicar(Transacao::Deposito(-7000)),
             Err(ErroOperacao::ValorInvalido)
         );
         assert_eq!(conta.historico.len(), 1);
-        
     }
 }

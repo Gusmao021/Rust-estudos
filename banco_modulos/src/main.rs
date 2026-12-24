@@ -1,9 +1,14 @@
 mod banco;
 mod conta;
+mod registro;
 mod resultado;
 mod transacao;
+mod traits;
 
 use banco::Banco;
+use registro::Registro;
+use traits::Resumo;
+use crate::{resultado::ErroOperacao, traits::imprimir_resumo, transacao::Transacao};
 
 fn main() {
     let mut banco = Banco::new();
@@ -58,4 +63,24 @@ fn main() {
     // ===== Situação final =====
     println!("\n=== Saldos finais ===");
     banco.listar();
+
+    println!("\n=== Abrindo Envelopes ===");
+
+    let envelope = Registro::new(1, Transacao::Deposito(500000));
+    let envelope2 = Registro::new(2, "Não sei pra que isso vai ser util pro banco, mas ok");
+    let envelope3 = Registro::new(1, ErroOperacao::ValorInvalido);
+
+    println!("{}", envelope.id());
+    println!("{}", envelope2.id());
+
+    println!("{:?}", envelope.item());
+    println!("{:?}", envelope2.item());
+
+    println!("{}",envelope.item().resumo());
+    println!("{}",envelope3.item().resumo());
+
+    imprimir_resumo(envelope.item());
+    imprimir_resumo(envelope2.item());
+    imprimir_resumo(envelope3.item());
+    imprimir_resumo(&50000_i64);
 }
